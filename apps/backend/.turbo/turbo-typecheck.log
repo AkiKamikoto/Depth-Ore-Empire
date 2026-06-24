@@ -1,0 +1,4 @@
+
+> @depth-ore/backend@1.0.0 typecheck /Users/daniil/Documents/Depth-Ore-Empire/apps/backend
+> tsc --noEmit
+

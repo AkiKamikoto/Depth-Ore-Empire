@@ -1,0 +1,4 @@
+
+> @depth-ore/shared@1.0.0 typecheck /Users/daniil/Documents/Depth-Ore-Empire/packages/shared
+> tsc --noEmit
+

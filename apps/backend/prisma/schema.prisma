@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String    @id @default(uuid())
+  telegramId     BigInt    @unique
+  username       String?
+  balance        Float     @default(0)
+  totalEarned    Float     @default(0)
+  prestigePoints Int       @default(0)
+  lastOnline     DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+
+  mine           Mine?
+  warehouse      Warehouse?
+  transport      Transport?
+}
+
+model Mine {
+  id          String @id @default(uuid())
+  userId      String @unique
+  depth       Int    @default(0)
+  toolLevel   Int    @default(1)
+  workerCount Int    @default(0)
+
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Warehouse {
+  id          String @id @default(uuid())
+  userId      String @unique
+  capacity    Int    @default(100)
+
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Transport {
+  id          String @id @default(uuid())
+  userId      String @unique
+  level       Int    @default(1)
+  speed       Float  @default(1.0)
+
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
