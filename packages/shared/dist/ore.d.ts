@@ -1,4 +1,4 @@
-export type OreType = 'stone' | 'coal' | 'copper' | 'iron' | 'gold';
+export type OreType = 'stone' | 'coal' | 'copper' | 'iron' | 'gold' | 'platinum' | 'uranium' | 'mythril' | 'plutonium';
 export interface OreConfig {
     depth: number;
     price: number;

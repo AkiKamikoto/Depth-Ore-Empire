@@ -1,24 +1,64 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useGameStore } from '../store/gameStore.js'
 import { ORE_CONFIG, prestigeMultiplier, PRESTIGE_MIN_DEPTH } from '@depth-ore/shared'
 
+function useMarketCountdown(nextChangeAt: number, onExpire: () => void) {
+  const [secondsLeft, setSecondsLeft] = useState(() => Math.max(0, Math.floor((nextChangeAt - Date.now()) / 1000)))
+
+  useEffect(() => {
+    setSecondsLeft(Math.max(0, Math.floor((nextChangeAt - Date.now()) / 1000)))
+    const id = setInterval(() => {
+      const s = Math.max(0, Math.floor((nextChangeAt - Date.now()) / 1000))
+      setSecondsLeft(s)
+      if (s === 0) onExpire()
+    }, 1000)
+    return () => clearInterval(id)
+  }, [nextChangeAt, onExpire])
+
+  return secondsLeft
+}
+
 export function MarketScreen() {
-  const { state, sellAll, prestige } = useGameStore()
+  const { state, sellAll, prestige, marketMultiplier, marketNextChange, refreshMarketState } = useGameStore()
   const [prestigeConfirm, setPrestigeConfirm] = useState(false)
+
+  const handleMarketExpire = useCallback(() => {
+    refreshMarketState()
+  }, [refreshMarketState])
+
+  const secondsLeft = useMarketCountdown(marketNextChange, handleMarketExpire)
 
   if (!state) return null
 
   const { warehouse, mine, balance, totalEarned, prestigePoints } = state
   const oreConfig = ORE_CONFIG[mine.oreType]
   const multiplier = prestigeMultiplier(prestigePoints)
-  const sellPrice = Math.floor(oreConfig.price * multiplier)
+  const sellPrice = Math.floor(oreConfig.price * multiplier * marketMultiplier)
   const totalSell = Math.floor(warehouse.fill * sellPrice)
   const canPrestige = mine.depth >= PRESTIGE_MIN_DEPTH
+
+  const mins = Math.floor(secondsLeft / 60)
+  const secs = secondsLeft % 60
+  const countdownStr = `${mins}:${String(secs).padStart(2, '0')}`
+  const multiplierColor = marketMultiplier >= 2 ? '#34d399' : marketMultiplier >= 1 ? '#fbbf24' : '#f87171'
 
   return (
     <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ textAlign: 'center', color: '#fbbf24', fontSize: 22, fontWeight: 700 }}>
         💰 {Math.floor(balance).toLocaleString()} монет
+      </div>
+
+      {/* Рыночный индикатор */}
+      <div style={{ background: '#1f2937', borderRadius: 12, padding: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <span style={{ color: '#9ca3af', fontSize: 12 }}>📈 Рынок</span>
+          <span style={{ color: multiplierColor, fontWeight: 700, fontSize: 20, marginLeft: 8 }}>
+            ×{marketMultiplier.toFixed(1)}
+          </span>
+        </div>
+        <div style={{ color: '#6b7280', fontSize: 12 }}>
+          Смена через {countdownStr}
+        </div>
       </div>
 
       {/* Текущая руда */}
@@ -34,6 +74,9 @@ export function MarketScreen() {
               (×{multiplier.toFixed(1)} престиж)
             </span>
           )}
+          <span style={{ color: multiplierColor, marginLeft: 8 }}>
+            (×{marketMultiplier.toFixed(1)} рынок)
+          </span>
         </div>
         <div style={{ color: '#34d399', fontSize: 18, fontWeight: 700, marginBottom: 12 }}>
           = {totalSell.toLocaleString()} монет

@@ -28,6 +28,8 @@ export const MAX_TOOL_LEVEL = TOOL_LEVELS.length
 
 export const TOOL_BASE_COST = 50
 export const WORKER_BASE_COST = 30
+export const GEOLOGIST_BASE_COST = 150
+export const BLASTER_BASE_COST = 500
 export const WAREHOUSE_UPGRADE_CAPACITY = 500
 export const WAREHOUSE_UPGRADE_COST = 200
 export const TRANSPORT_UPGRADE_COST = 100

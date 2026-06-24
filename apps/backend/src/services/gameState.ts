@@ -33,6 +33,8 @@ export async function getGameState(userId: string): Promise<GameState> {
       oreType,
       toolLevel: mine.toolLevel,
       workerCount: mine.workerCount,
+      geologistCount: mine.geologistCount,
+      blasterCount: mine.blasterCount,
       tapPower: tapPower(mine.toolLevel),
       autoRate: workerRate(mine.workerCount),
     },

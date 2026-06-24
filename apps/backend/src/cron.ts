@@ -1,13 +1,16 @@
 import cron from 'node-cron'
 import { prisma } from './db.js'
 import { redis, keys } from './redis.js'
+import { updateMarketPrice, ensureMarketInitialized } from './services/marketPrice.js'
 
 // Каждую секунду: транспорт перевозит руду из шахты на склад
 // Реализовано через инкремент: склад пополняется со скоростью transport.speed ед/сек
 // (В нашей упрощённой модели руда накапливается прямо в складе через тапы и авто)
 // Этот cron обрабатывает авто-добычу рабочих -> склад
 
-export function startCronJobs() {
+export async function startCronJobs() {
+  await ensureMarketInitialized()
+
   // Авто-майнинг: каждые 5 секунд начисляем руду от рабочих
   cron.schedule('*/5 * * * * *', async () => {
     try {
@@ -43,6 +46,14 @@ export function startCronJobs() {
     }
   })
 
-  // Сброс состояния Redis в БД каждые 30 секунд (lastOnline обновляется через auth/init)
+  // Обновление цен на рынке каждые 10 минут
+  cron.schedule('*/10 * * * *', async () => {
+    try {
+      await updateMarketPrice()
+    } catch (err) {
+      console.error('Cron marketPrice error:', err)
+    }
+  })
+
   console.log('Cron jobs started')
 }

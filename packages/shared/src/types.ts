@@ -11,6 +11,8 @@ export interface GameState {
     oreType: OreType
     toolLevel: number
     workerCount: number
+    geologistCount: number
+    blasterCount: number
     tapPower: number
     autoRate: number      // ед/сек от рабочих
   }
@@ -41,6 +43,12 @@ export interface SellResponse {
   sold: number
   earned: number
   newBalance: number
+}
+
+export interface MarketState {
+  multiplier: number
+  nextChangeAt: number  // unix ms timestamp
+  secondsLeft: number
 }
 
 export interface AuthResponse {

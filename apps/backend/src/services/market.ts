@@ -2,6 +2,7 @@ import { prisma } from '../db.js'
 import { redis, keys } from '../redis.js'
 import { getOreByDepth, ORE_CONFIG, prestigeMultiplier } from '@depth-ore/shared'
 import type { SellResponse } from '@depth-ore/shared'
+import { getMarketState } from './marketPrice.js'
 
 export async function sellAll(userId: string): Promise<SellResponse> {
   const user = await prisma.user.findUniqueOrThrow({
@@ -19,7 +20,8 @@ export async function sellAll(userId: string): Promise<SellResponse> {
   const oreType = getOreByDepth(user.mine!.depth)
   const basePrice = ORE_CONFIG[oreType].price
   const multiplier = prestigeMultiplier(user.prestigePoints)
-  const earned = Math.floor(fill * basePrice * multiplier)
+  const { multiplier: marketMultiplier } = await getMarketState()
+  const earned = Math.floor(fill * basePrice * multiplier * marketMultiplier)
 
   await redis.set(warehouseKey, 0)
   const updatedUser = await prisma.user.update({

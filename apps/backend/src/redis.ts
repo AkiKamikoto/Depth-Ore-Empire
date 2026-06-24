@@ -12,4 +12,7 @@ export const keys = {
   warehouse: (telegramId: bigint) => `game:${telegramId}:warehouse`,
   speedBoost: (telegramId: bigint) => `game:${telegramId}:boost:speed`,
   offlineTs: (telegramId: bigint) => `game:${telegramId}:offline`,
+  marketMultiplier: 'market:multiplier',
+  marketNextChange: 'market:next_change',
+  blastCooldown: (telegramId: bigint) => `game:${telegramId}:blast:cooldown`,
 }

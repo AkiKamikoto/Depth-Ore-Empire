@@ -9,6 +9,8 @@ export interface GameState {
         oreType: OreType;
         toolLevel: number;
         workerCount: number;
+        geologistCount: number;
+        blasterCount: number;
         tapPower: number;
         autoRate: number;
     };
@@ -33,6 +35,11 @@ export interface SellResponse {
     sold: number;
     earned: number;
     newBalance: number;
+}
+export interface MarketState {
+    multiplier: number;
+    nextChangeAt: number;
+    secondsLeft: number;
 }
 export interface AuthResponse {
     user: {

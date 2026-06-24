@@ -2,12 +2,12 @@ import { useRef, useState, useCallback } from 'react'
 import { useGameStore } from '../store/gameStore.js'
 import { ProgressBar } from '../components/ProgressBar.js'
 import { FloatingNumbers, createFloatItem } from '../components/FloatingNumber.js'
-import { TOOL_LEVELS, upgradeCost, TOOL_BASE_COST, WORKER_BASE_COST } from '@depth-ore/shared'
+import { TOOL_LEVELS, upgradeCost, TOOL_BASE_COST, WORKER_BASE_COST, GEOLOGIST_BASE_COST, BLASTER_BASE_COST, ORE_CONFIG } from '@depth-ore/shared'
 
 interface FloatItem { id: number; value: number; x: number; y: number }
 
 export function MineScreen() {
-  const { state, tap, upgradeTool, hireWorker } = useGameStore()
+  const { state, tap, upgradeTool, hireWorker, hireGeologist, hireBlaster, blast } = useGameStore()
   const [floats, setFloats] = useState<FloatItem[]>([])
   const batchRef = useRef(0)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -40,6 +40,8 @@ export function MineScreen() {
   const toolName = TOOL_LEVELS[mine.toolLevel - 1]
   const nextToolCost = mine.toolLevel < TOOL_LEVELS.length ? upgradeCost(TOOL_BASE_COST, mine.toolLevel) : null
   const nextWorkerCost = upgradeCost(WORKER_BASE_COST, mine.workerCount + 1)
+  const nextGeologistCost = upgradeCost(GEOLOGIST_BASE_COST, mine.geologistCount + 1)
+  const nextBlasterCost = upgradeCost(BLASTER_BASE_COST, mine.blasterCount + 1)
   const warehouseFull = warehouse.fill >= warehouse.capacity
 
   return (
@@ -51,7 +53,7 @@ export function MineScreen() {
 
       {/* Глубина */}
       <ProgressBar
-        label={`Глубина: ${Math.floor(mine.depth)}м — ${mine.oreType === 'stone' ? '🪨 Камень' : mine.oreType === 'coal' ? '🖤 Уголь' : mine.oreType === 'copper' ? '🟤 Медь' : mine.oreType === 'iron' ? '⚙️ Железо' : '🥇 Золото'}`}
+        label={`Глубина: ${Math.floor(mine.depth)}м — ${ORE_CONFIG[mine.oreType].emoji} ${ORE_CONFIG[mine.oreType].label}`}
         value={mine.depth % 50}
         max={50}
       />
@@ -116,6 +118,51 @@ export function MineScreen() {
         >
           Нанять рабочего ({nextWorkerCost.toLocaleString()} монет)
         </button>
+      </div>
+
+      {/* Геологи */}
+      <div style={{ background: '#1f2937', borderRadius: 12, padding: 12 }}>
+        <div style={{ color: '#d1d5db', marginBottom: 8 }}>
+          🔬 Геологов: <b style={{ color: '#fff' }}>{mine.geologistCount}</b>
+          <span style={{ color: '#9ca3af', fontSize: 12, marginLeft: 8 }}>
+            шанс жилы: {Math.min(mine.geologistCount * 5, 100)}%
+          </span>
+        </div>
+        <button
+          onClick={hireGeologist}
+          disabled={balance < nextGeologistCost}
+          style={btnStyle(balance >= nextGeologistCost)}
+        >
+          Нанять геолога ({nextGeologistCost.toLocaleString()} монет)
+        </button>
+      </div>
+
+      {/* Взрывники */}
+      <div style={{ background: '#1f2937', borderRadius: 12, padding: 12 }}>
+        <div style={{ color: '#d1d5db', marginBottom: 8 }}>
+          💥 Взрывников: <b style={{ color: '#fff' }}>{mine.blasterCount}</b>
+          <span style={{ color: '#9ca3af', fontSize: 12, marginLeft: 8 }}>
+            +{mine.blasterCount * mine.tapPower * 10} руды/взрыв
+          </span>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            onClick={hireBlaster}
+            disabled={balance < nextBlasterCost}
+            style={{ ...btnStyle(balance >= nextBlasterCost), flex: 1 }}
+          >
+            Нанять взрывника ({nextBlasterCost.toLocaleString()} монет)
+          </button>
+          {mine.blasterCount > 0 && (
+            <button
+              onClick={blast}
+              disabled={warehouseFull}
+              style={{ ...btnStyle(!warehouseFull), background: !warehouseFull ? '#dc2626' : undefined, flex: 'none', padding: '10px 14px' }}
+            >
+              💥 Взрыв!
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )
