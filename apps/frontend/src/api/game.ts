@@ -2,7 +2,7 @@ import { api } from './client.js'
 import type { GameState, AuthResponse, SellResponse } from '@depth-ore/shared'
 
 export const gameApi = {
-  init: () => api.post<AuthResponse>('/auth/init'),
+  init: () => api.post<AuthResponse>('/auth/init', {}),
   getState: () => api.get<GameState>('/game/state'),
   tap: (count: number) => api.post<{ added: number }>('/mine/tap', { count }),
   upgradeTool: () => api.post<{ newLevel: number; cost: number }>('/mine/upgrade/tool'),

@@ -23,7 +23,7 @@ interface GameStore {
 
 export const useGameStore = create<GameStore>((set, get) => ({
   state: null,
-  loading: false,
+  loading: true,
   error: null,
   offlineBonus: 0,
 
