@@ -9,7 +9,6 @@ export interface GameState {
         oreType: OreType;
         toolLevel: number;
         workerCount: number;
-        geologistCount: number;
         blasterCount: number;
         tapPower: number;
         autoRate: number;

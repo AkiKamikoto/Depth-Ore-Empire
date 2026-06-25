@@ -1,6 +1,9 @@
 import { useGameStore } from '../store/gameStore.js'
 import { ProgressBar } from '../components/ProgressBar.js'
-import { upgradeCost, WAREHOUSE_UPGRADE_COST, TRANSPORT_UPGRADE_COST } from '@depth-ore/shared'
+import { Card } from '../components/ui/Card.js'
+import { Button, Price } from '../components/ui/Button.js'
+import { theme } from '../theme.js'
+import { upgradeCost, WAREHOUSE_UPGRADE_COST, WAREHOUSE_UPGRADE_CAPACITY, TRANSPORT_UPGRADE_COST } from '@depth-ore/shared'
 
 export function WarehouseScreen() {
   const { state, upgradeWarehouse, upgradeTransport } = useGameStore()
@@ -8,94 +11,66 @@ export function WarehouseScreen() {
   if (!state) return null
 
   const { warehouse, transport, balance } = state
-  const warehouseUpgradeCost = WAREHOUSE_UPGRADE_COST * (Math.floor((warehouse.capacity - 100) / 500) + 1)
-  const transportUpgradeCost = upgradeCost(TRANSPORT_UPGRADE_COST, transport.level)
+  const whCost = WAREHOUSE_UPGRADE_COST * (Math.floor((warehouse.capacity - 100) / WAREHOUSE_UPGRADE_CAPACITY) + 1)
+  const trCost = upgradeCost(TRANSPORT_UPGRADE_COST, transport.level)
+  const nearFull = warehouse.fillPercent >= 80
 
   return (
-    <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ textAlign: 'center', color: '#fbbf24', fontSize: 22, fontWeight: 700 }}>
-        💰 {Math.floor(balance).toLocaleString()} монет
-      </div>
-
+    <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* Склад */}
-      <div style={{ background: '#1f2937', borderRadius: 12, padding: 16 }}>
-        <h3 style={{ color: '#fff', margin: '0 0 12px' }}>🏭 Склад</h3>
-        <ProgressBar
-          label="Заполнение"
-          value={warehouse.fill}
-          max={warehouse.capacity}
-          danger
-        />
-        {warehouse.fillPercent >= 80 && (
-          <div style={{ color: '#ef4444', fontSize: 12, marginTop: 8 }}>
-            ⚠️ Склад почти полон — расширьте или продайте руду!
+      <Card title={<>🏭 Склад</>}>
+        <ProgressBar value={warehouse.fill} max={warehouse.capacity} danger label="Заполнение" />
+        {nearFull && (
+          <div style={{ color: theme.color.red, fontSize: 12, marginTop: 8 }}>
+            ⚠️ Склад почти полон — расширьте или продайте руду
           </div>
         )}
-        <button
-          onClick={upgradeWarehouse}
-          disabled={balance < warehouseUpgradeCost}
-          style={{ ...btnStyle(balance >= warehouseUpgradeCost), marginTop: 12 }}
-        >
-          Расширить +500 ёмкости ({warehouseUpgradeCost.toLocaleString()} монет)
-        </button>
-      </div>
+        <div style={{ marginTop: 12 }}>
+          <Button onClick={upgradeWarehouse} disabled={balance < whCost}>
+            +{WAREHOUSE_UPGRADE_CAPACITY} ёмкости · <Price value={whCost} affordable={balance >= whCost} />
+          </Button>
+        </div>
+      </Card>
 
       {/* Транспорт */}
-      <div style={{ background: '#1f2937', borderRadius: 12, padding: 16 }}>
-        <h3 style={{ color: '#fff', margin: '0 0 12px' }}>🚂 Транспорт</h3>
-        <div style={{ color: '#d1d5db', marginBottom: 8 }}>
-          Уровень: <b style={{ color: '#fff' }}>{transport.level}</b>
-          <span style={{ color: '#9ca3af', marginLeft: 8, fontSize: 13 }}>
-            Скорость: {transport.speed} ед/сек
+      <Card title={<>🚂 Транспорт</>}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
+          <span style={{ color: theme.color.text, fontWeight: 600 }}>Уровень {transport.level}</span>
+          <span style={{ color: theme.color.green, fontSize: 13, fontWeight: 700 }}>
+            ×{transport.speed.toFixed(1)} к авто-добыче
           </span>
         </div>
-
-        {/* Анимация вагонетки */}
-        <div style={{
-          background: '#111827',
-          borderRadius: 8,
-          height: 48,
-          overflow: 'hidden',
-          position: 'relative',
-          marginBottom: 12,
-        }}>
-          <div style={{
-            position: 'absolute',
-            fontSize: 28,
-            animation: `cart ${Math.max(0.5, 3 / transport.speed)}s linear infinite`,
-          }}>
-            🚃
-          </div>
-          <style>{`
-            @keyframes cart {
-              0% { left: -40px; }
-              100% { left: 100%; }
-            }
-          `}</style>
+        <div style={{ color: theme.color.textFaint, fontSize: 12, marginBottom: 10 }}>
+          Чем быстрее вагонетки, тем больше руды рабочие вывозят на склад
         </div>
 
-        <button
-          onClick={upgradeTransport}
-          disabled={balance < transportUpgradeCost}
-          style={btnStyle(balance >= transportUpgradeCost)}
+        <div
+          style={{
+            background: theme.color.bg,
+            borderRadius: theme.radius.sm,
+            height: 48,
+            overflow: 'hidden',
+            position: 'relative',
+            marginBottom: 12,
+            border: `1px solid ${theme.color.border}`,
+          }}
         >
-          Улучшить транспорт ({transportUpgradeCost.toLocaleString()} монет)
-        </button>
-      </div>
+          <div
+            style={{
+              position: 'absolute',
+              top: 8,
+              fontSize: 28,
+              animation: `doe-cart ${Math.max(0.6, 3 / transport.speed)}s linear infinite`,
+            }}
+          >
+            🚃
+          </div>
+        </div>
+
+        <Button onClick={upgradeTransport} disabled={balance < trCost}>
+          Улучшить транспорт · <Price value={trCost} affordable={balance >= trCost} />
+        </Button>
+      </Card>
     </div>
   )
-}
-
-function btnStyle(enabled: boolean): React.CSSProperties {
-  return {
-    width: '100%',
-    padding: '10px 16px',
-    borderRadius: 8,
-    border: 'none',
-    background: enabled ? '#d97706' : '#374151',
-    color: enabled ? '#fff' : '#6b7280',
-    fontWeight: 600,
-    cursor: enabled ? 'pointer' : 'not-allowed',
-    fontSize: 14,
-  }
 }

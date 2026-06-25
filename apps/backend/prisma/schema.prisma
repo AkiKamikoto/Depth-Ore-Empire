@@ -28,7 +28,6 @@ model Mine {
   depth          Float  @default(0)
   toolLevel      Int    @default(1)
   workerCount    Int    @default(0)
-  geologistCount Int    @default(0)
   blasterCount   Int    @default(0)
 
   user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -8,7 +8,6 @@ export const gameApi = {
   tap: (count: number) => api.post<{ added: number }>('/mine/tap', { count }),
   upgradeTool: () => api.post<{ newLevel: number; cost: number }>('/mine/upgrade/tool'),
   hireWorker: () => api.post<{ workerCount: number; cost: number }>('/mine/upgrade/worker'),
-  hireGeologist: () => api.post<{ geologistCount: number; cost: number }>('/mine/upgrade/geologist'),
   hireBlaster: () => api.post<{ blasterCount: number; cost: number }>('/mine/upgrade/blaster'),
   blast: () => api.post<{ added: number }>('/mine/blast'),
   upgradeWarehouse: () => api.post<{ newCapacity: number; cost: number }>('/warehouse/upgrade'),

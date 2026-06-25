@@ -14,7 +14,6 @@ interface GameStore {
   tap: (count: number) => Promise<void>
   upgradeTool: () => Promise<void>
   hireWorker: () => Promise<void>
-  hireGeologist: () => Promise<void>
   hireBlaster: () => Promise<void>
   blast: () => Promise<void>
   upgradeWarehouse: () => Promise<void>
@@ -24,8 +23,12 @@ interface GameStore {
   prestige: () => Promise<void>
   refreshState: () => Promise<void>
   refreshMarketState: () => Promise<void>
+  startSync: () => () => void
   clearOfflineBonus: () => void
 }
+
+// Интервал фоновой синхронизации — чтобы пассивный доход рабочих был виден
+const SYNC_INTERVAL_MS = 4000
 
 export const useGameStore = create<GameStore>((set, get) => ({
   state: null,
@@ -81,11 +84,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
     await get().refreshState()
   },
 
-  hireGeologist: async () => {
-    await gameApi.hireGeologist()
-    await get().refreshState()
-  },
-
   hireBlaster: async () => {
     await gameApi.hireBlaster()
     await get().refreshState()
@@ -129,6 +127,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         state: {
           ...s.state,
           balance: res.newBalance,
+          totalEarned: s.state.totalEarned + res.earned,
           warehouse: { ...s.state.warehouse, fill: 0, fillPercent: 0 },
         },
       }
@@ -153,6 +152,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
   refreshMarketState: async () => {
     const market = await gameApi.getMarketState()
     set({ marketMultiplier: market.multiplier, marketNextChange: market.nextChangeAt })
+  },
+
+  startSync: () => {
+    const id = setInterval(() => {
+      if (get().state && get().offlineBonus <= 0) {
+        get().refreshState().catch(() => {})
+      }
+    }, SYNC_INTERVAL_MS)
+    return () => clearInterval(id)
   },
 
   clearOfflineBonus: () => set({ offlineBonus: 0 }),

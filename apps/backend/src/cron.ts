@@ -1,36 +1,36 @@
 import cron from 'node-cron'
 import { prisma } from './db.js'
 import { redis, keys } from './redis.js'
+import { autoMineRate } from '@depth-ore/shared'
 import { updateMarketPrice, ensureMarketInitialized } from './services/marketPrice.js'
 
-// Каждую секунду: транспорт перевозит руду из шахты на склад
-// Реализовано через инкремент: склад пополняется со скоростью transport.speed ед/сек
-// (В нашей упрощённой модели руда накапливается прямо в складе через тапы и авто)
-// Этот cron обрабатывает авто-добычу рабочих -> склад
+const AUTO_MINE_INTERVAL_SEC = 5
+
+// Авто-майнинг: рабочие добывают руду, транспорт вывозит её на склад.
+// Эффективная скорость = рабочие × базовая ставка × скорость транспорта.
 
 export async function startCronJobs() {
   await ensureMarketInitialized()
 
-  // Авто-майнинг: каждые 5 секунд начисляем руду от рабочих
-  cron.schedule('*/5 * * * * *', async () => {
+  cron.schedule(`*/${AUTO_MINE_INTERVAL_SEC} * * * * *`, async () => {
     try {
       const mines = await prisma.mine.findMany({
         where: { workerCount: { gt: 0 } },
         include: {
-          user: { include: { warehouse: true } },
+          user: { include: { warehouse: true, transport: true } },
         },
       })
 
       for (const mine of mines) {
         const user = mine.user
         const capacity = user.warehouse!.capacity
+        const transportSpeed = user.transport?.speed ?? 1
         const warehouseKey = keys.warehouse(user.telegramId)
         const currentFill = Number(await redis.get(warehouseKey)) || 0
 
         if (currentFill >= capacity) continue
 
-        // 0.5 ед/сек на рабочего * 5 секунд интервала
-        const autoMined = mine.workerCount * 0.5 * 5
+        const autoMined = autoMineRate(mine.workerCount, transportSpeed) * AUTO_MINE_INTERVAL_SEC
         const toAdd = Math.min(autoMined, capacity - currentFill)
 
         if (toAdd > 0) {

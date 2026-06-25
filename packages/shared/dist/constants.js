@@ -6,9 +6,14 @@ export function upgradeCost(baseCost, level) {
 export function tapPower(toolLevel) {
     return Math.pow(2, toolLevel - 1);
 }
-// Авто-добыча рабочих (ед/сек)
+// Базовая авто-добыча рабочих (ед/сек) без учёта транспорта
 export function workerRate(workerCount) {
     return workerCount * 0.5;
+}
+// Эффективная авто-добыча: рабочие добывают, транспорт вывозит на склад.
+// transport.speed выступает множителем пропускной способности.
+export function autoMineRate(workerCount, transportSpeed) {
+    return workerRate(workerCount) * transportSpeed;
 }
 // Очки Престижа: sqrt(totalEarned / 1_000_000)
 export function calcPrestigePoints(totalEarned) {
@@ -22,7 +27,6 @@ export const TOOL_LEVELS = ['Кирка', 'Отбойный молоток', 'Б
 export const MAX_TOOL_LEVEL = TOOL_LEVELS.length;
 export const TOOL_BASE_COST = 50;
 export const WORKER_BASE_COST = 30;
-export const GEOLOGIST_BASE_COST = 150;
 export const BLASTER_BASE_COST = 500;
 export const WAREHOUSE_UPGRADE_CAPACITY = 500;
 export const WAREHOUSE_UPGRADE_COST = 200;

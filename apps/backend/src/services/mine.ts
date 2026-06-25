@@ -1,7 +1,7 @@
 import { prisma } from '../db.js'
 import type { Prisma } from '@prisma/client'
 import { redis, keys } from '../redis.js'
-import { tapPower, upgradeCost, TOOL_BASE_COST, WORKER_BASE_COST, GEOLOGIST_BASE_COST, BLASTER_BASE_COST, MAX_TOOL_LEVEL } from '@depth-ore/shared'
+import { tapPower, upgradeCost, TOOL_BASE_COST, WORKER_BASE_COST, BLASTER_BASE_COST, MAX_TOOL_LEVEL } from '@depth-ore/shared'
 
 const DEPTH_PER_TAP = 0.1  // метров за 1 ед. добытой руды
 
@@ -23,9 +23,7 @@ export async function processTaps(userId: string, count: number): Promise<{ adde
   }
 
   const power = tapPower(mine.toolLevel)
-  // Each geologist gives +5% chance to get 1.5x ore per batch
-  const geologistBonus = Math.random() < mine.geologistCount * 0.05 ? 1.5 : 1.0
-  const maxCanAdd = Math.min(count * power * geologistBonus, available)
+  const maxCanAdd = Math.min(count * power, available)
   const toAdd = Math.max(0, maxCanAdd)
 
   if (toAdd > 0) {
@@ -71,20 +69,6 @@ export async function hireWorker(userId: string): Promise<{ workerCount: number;
   })
 
   return { workerCount: mine.workerCount + 1, cost }
-}
-
-export async function hireGeologist(userId: string): Promise<{ geologistCount: number; cost: number }> {
-  const mine = await prisma.mine.findUniqueOrThrow({ where: { userId } })
-  const cost = upgradeCost(GEOLOGIST_BASE_COST, mine.geologistCount + 1)
-
-  await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { balance: true } })
-    if (user.balance < cost) throw new Error('Недостаточно средств')
-    await tx.user.update({ where: { id: userId }, data: { balance: { decrement: cost } } })
-    await tx.mine.update({ where: { userId }, data: { geologistCount: { increment: 1 } } })
-  })
-
-  return { geologistCount: mine.geologistCount + 1, cost }
 }
 
 export async function hireBlaster(userId: string): Promise<{ blasterCount: number; cost: number }> {

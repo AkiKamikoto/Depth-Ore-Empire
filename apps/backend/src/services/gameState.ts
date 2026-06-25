@@ -3,7 +3,7 @@ import { redis, keys } from '../redis.js'
 import {
   getOreByDepth,
   tapPower,
-  workerRate,
+  autoMineRate,
   prestigeMultiplier as calcMultiplier,
   type GameState,
 } from '@depth-ore/shared'
@@ -33,10 +33,9 @@ export async function getGameState(userId: string): Promise<GameState> {
       oreType,
       toolLevel: mine.toolLevel,
       workerCount: mine.workerCount,
-      geologistCount: mine.geologistCount,
       blasterCount: mine.blasterCount,
       tapPower: tapPower(mine.toolLevel),
-      autoRate: workerRate(mine.workerCount),
+      autoRate: autoMineRate(mine.workerCount, transport.speed),
     },
 
     warehouse: {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { theme } from '../theme.js'
 
 interface FloatItem {
   id: number
@@ -13,42 +13,25 @@ interface Props {
 
 export function FloatingNumbers({ items }: Props) {
   return (
-    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'visible' }}>
       {items.map((item) => (
-        <FloatNumber key={item.id} item={item} />
+        <div
+          key={item.id}
+          style={{
+            position: 'absolute',
+            left: item.x,
+            top: item.y,
+            color: theme.color.gold,
+            fontWeight: 800,
+            fontSize: 20,
+            pointerEvents: 'none',
+            textShadow: '0 2px 6px rgba(0,0,0,0.85)',
+            animation: 'doe-float-up 1s ease-out forwards',
+          }}
+        >
+          +{item.value}
+        </div>
       ))}
-    </div>
-  )
-}
-
-function FloatNumber({ item }: { item: FloatItem }) {
-  const [opacity, setOpacity] = useState(1)
-  const [y, setY] = useState(item.y)
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setOpacity(0)
-      setY(item.y - 60)
-    }, 50)
-    return () => clearTimeout(timer)
-  }, [item.y])
-
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        left: item.x,
-        top: y,
-        color: '#fbbf24',
-        fontWeight: 700,
-        fontSize: 18,
-        opacity,
-        transition: 'opacity 0.8s ease, top 0.8s ease',
-        pointerEvents: 'none',
-        textShadow: '0 1px 4px rgba(0,0,0,0.8)',
-      }}
-    >
-      +{item.value}
     </div>
   )
 }

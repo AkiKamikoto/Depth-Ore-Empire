@@ -1,16 +1,16 @@
 import { prisma } from '../db.js'
 import { redis, keys } from '../redis.js'
-import { workerRate, MAX_OFFLINE_HOURS } from '@depth-ore/shared'
+import { autoMineRate, MAX_OFFLINE_HOURS } from '@depth-ore/shared'
 
 // Вычисляет оффлайн-бонус руды и кладёт её на склад
 export async function calcAndApplyOfflineBonus(userId: string): Promise<number> {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
-    include: { mine: true, warehouse: true },
+    include: { mine: true, warehouse: true, transport: true },
   })
 
   const mine = user.mine!
-  const autoRate = workerRate(mine.workerCount)
+  const autoRate = autoMineRate(mine.workerCount, user.transport?.speed ?? 1)
 
   if (autoRate <= 0) return 0
 
